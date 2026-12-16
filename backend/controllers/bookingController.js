@@ -1,26 +1,41 @@
 const Booking = require('../models/Booking');
 const Room = require('../models/Room');
+const {
+  parseDateOnly,
+  parseGuestCount,
+  isValidEmail,
+} = require('../utils/bookingValidation');
 
 const ONE_DAY = 1000 * 60 * 60 * 24;
 
 // POST /api/bookings
 exports.createBooking = async (req, res, next) => {
   try {
-    const { roomId, guestName, guestEmail, guestPhone, checkIn, checkOut, guests = 1 } = req.body;
+    const { roomId, guestName, guestEmail, guestPhone, checkIn, checkOut, guests = 1 } =
+      req.body || {};
+    const name = typeof guestName === 'string' ? guestName.trim() : '';
+    const email = typeof guestEmail === 'string' ? guestEmail.trim().toLowerCase() : '';
 
-    if (!roomId || !guestName || !guestEmail || !checkIn || !checkOut) {
+    if (!roomId || !name || !email || !checkIn || !checkOut) {
       return res.status(400).json({ message: 'Please fill all required fields' });
     }
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ message: 'Please provide a valid email address' });
+    }
 
-    const inDate = new Date(checkIn);
-    const outDate = new Date(checkOut);
-    if (isNaN(inDate) || isNaN(outDate)) {
+    const inDate = parseDateOnly(checkIn);
+    const outDate = parseDateOnly(checkOut);
+    if (!inDate || !outDate) {
       return res.status(400).json({ message: 'Invalid dates' });
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (inDate < today) {
+    const guestCount = parseGuestCount(guests);
+    if (guestCount === null) {
+      return res.status(400).json({ message: 'Guests must be a whole number between 1 and 10' });
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    if (checkIn < today) {
       return res.status(400).json({ message: 'Check-in cannot be in the past' });
     }
     if (outDate <= inDate) {
@@ -32,7 +47,7 @@ exports.createBooking = async (req, res, next) => {
       return res.status(404).json({ message: 'Room not found or unavailable' });
     }
 
-    if (Number(guests) > room.capacity) {
+    if (guestCount > room.capacity) {
       return res.status(400).json({ message: `This room allows maximum ${room.capacity} guests` });
     }
 
@@ -50,12 +65,12 @@ exports.createBooking = async (req, res, next) => {
     const nights = Math.round((outDate - inDate) / ONE_DAY);
     const booking = await Booking.create({
       room: room._id,
-      guestName,
-      guestEmail,
-      guestPhone,
+      guestName: name,
+      guestEmail: email,
+      guestPhone: typeof guestPhone === 'string' ? guestPhone.trim() : '',
       checkIn: inDate,
       checkOut: outDate,
-      guests: Number(guests),
+      guests: guestCount,
       totalPrice: nights * room.pricePerNight,
     });
 
@@ -68,10 +83,14 @@ exports.createBooking = async (req, res, next) => {
 // GET /api/bookings?email=guest@mail.com
 exports.getBookingsByEmail = async (req, res, next) => {
   try {
-    const { email } = req.query;
+    const email =
+      typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : '';
     if (!email) return res.status(400).json({ message: 'Email is required' });
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ message: 'Please provide a valid email address' });
+    }
 
-    const bookings = await Booking.find({ guestEmail: email.toLowerCase() })
+    const bookings = await Booking.find({ guestEmail: email })
       .populate('room', 'name type image')
       .sort({ createdAt: -1 });
 

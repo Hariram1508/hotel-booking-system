@@ -1,5 +1,6 @@
 const Room = require('../models/Room');
 const Booking = require('../models/Booking');
+const { parseDateOnly, parseGuestCount } = require('../utils/bookingValidation');
 
 // GET /api/rooms?type=Suite
 exports.getRooms = async (req, res, next) => {
@@ -21,10 +22,15 @@ exports.getAvailableRooms = async (req, res, next) => {
       return res.status(400).json({ message: 'checkIn and checkOut are required' });
     }
 
-    const inDate = new Date(checkIn);
-    const outDate = new Date(checkOut);
-    if (isNaN(inDate) || isNaN(outDate) || outDate <= inDate) {
+    const inDate = parseDateOnly(checkIn);
+    const outDate = parseDateOnly(checkOut);
+    if (!inDate || !outDate || outDate <= inDate) {
       return res.status(400).json({ message: 'Invalid date range' });
+    }
+
+    const guestCount = parseGuestCount(guests);
+    if (guestCount === null) {
+      return res.status(400).json({ message: 'Guests must be a whole number between 1 and 10' });
     }
 
     // Rooms that already have a confirmed booking overlapping the requested dates
@@ -37,7 +43,7 @@ exports.getAvailableRooms = async (req, res, next) => {
     const rooms = await Room.find({
       _id: { $nin: bookedRoomIds },
       isAvailable: true,
-      capacity: { $gte: Number(guests) },
+      capacity: { $gte: guestCount },
     }).sort({ pricePerNight: 1 });
 
     res.json(rooms);

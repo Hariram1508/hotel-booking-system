@@ -39,12 +39,55 @@ const rooms = [
     amenities: ['Wi-Fi', 'AC', 'Jacuzzi', 'Sea View', 'Breakfast'],
     image: 'https://picsum.photos/seed/suite/800/500',
   },
+  {
+    name: 'Garden View Twin Room',
+    type: 'Double',
+    description: 'A bright twin room overlooking the hotel garden.',
+    pricePerNight: 2800,
+    capacity: 2,
+    amenities: ['Wi-Fi', 'AC', 'TV', 'Garden View'],
+    image: 'https://picsum.photos/seed/garden-twin/800/500',
+  },
+  {
+    name: 'Family Comfort Room',
+    type: 'Deluxe',
+    description: 'A roomy family stay with extra space to relax together.',
+    pricePerNight: 4500,
+    capacity: 5,
+    amenities: ['Wi-Fi', 'AC', 'TV', 'Breakfast', 'Sofa Bed'],
+    image: 'https://picsum.photos/seed/family-comfort/800/500',
+  },
+  {
+    name: 'Executive City Suite',
+    type: 'Suite',
+    description: 'An elegant suite with a separate lounge and city views.',
+    pricePerNight: 9500,
+    capacity: 3,
+    amenities: ['Wi-Fi', 'AC', 'TV', 'City View', 'Breakfast', 'Mini Bar'],
+    image: 'https://picsum.photos/seed/executive-city/800/500',
+  },
+  {
+    name: 'Budget Comfort Single',
+    type: 'Single',
+    description: 'A practical, comfortable option for solo city breaks.',
+    pricePerNight: 1800,
+    capacity: 1,
+    amenities: ['Wi-Fi', 'AC', 'TV'],
+    image: 'https://picsum.photos/seed/budget-single/800/500',
+  },
 ];
 
 (async () => {
   await connectDB();
-  await Room.deleteMany({});
-  await Room.insertMany(rooms);
-  console.log(`Seeded ${rooms.length} rooms`);
+  const result = await Room.bulkWrite(
+    rooms.map((room) => ({
+      updateOne: {
+        filter: { name: room.name },
+        update: { $setOnInsert: room },
+        upsert: true,
+      },
+    }))
+  );
+  console.log(`Added ${result.upsertedCount} rooms; ${result.matchedCount} already existed`);
   process.exit(0);
 })();
