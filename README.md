@@ -1,32 +1,32 @@
-# 🏨 StayEasy - Hotel Booking System
+# StayEasy - Hotel Booking System
 
-A full-stack hotel booking application.
-
-**Tech Stack:** React (Vite) · Tailwind CSS · Node.js · Express.js · MongoDB (Mongoose)
+A full-stack boutique hotel booking web application built with **React (Vite)**, **Tailwind CSS**, **Node.js**, **Express.js**, and **MongoDB (Mongoose)**.
 
 ## Features
-- Search rooms by check-in / check-out dates and number of guests
-- Real-time availability check (no double booking)
-- Automatic price calculation (nights × price per night)
-- View and cancel bookings by email
-- Admin panel to add and delete rooms
+- **Editorial Home & Live Search**: Search rooms by check-in/check-out dates, guests, and room type, with featured rooms and category browsing.
+- **Rooms Discovery**: Filter by room type, keyword/amenity, max price, and sort by price, capacity, or rating.
+- **Room Details & Availability Calendar**: Image gallery, specs, amenities, upcoming reserved date ranges, guest reviews & star ratings.
+- **Smart Booking Flow**: Live conflict detection, promo codes (`WELCOME10`, `STAY500`), 12% GST price breakdown, special requests, payment options (`Pay at Hotel` / `Pay Now`), and booking reference (`SE-XXXXXX`).
+- **Guest Portal (`My Bookings`)**: Look up reservations by email + optional reference code, filter by status, print/save receipts, and cancel reservations via confirmation modal.
+- **Protected Admin Dashboard**: JWT-authenticated admin login (`admin@stayeasy.com` / `Admin@123` seeded in dev), revenue & occupancy stats, booking status management (`Check In`, `Complete`, `Cancel`), and full room inventory CRUD (`Add`, `Edit`, `Pause/Activate`, `Delete` with active-booking protection).
 
 ## Project Structure
 ```
 hotel-booking-system/
 ├── backend/            # Express + MongoDB API
 │   ├── config/         # Database connection
-│   ├── controllers/    # Business logic
-│   ├── middleware/     # Error handler
-│   ├── models/         # Mongoose schemas
+│   ├── controllers/    # Auth, Room, Booking business logic
+│   ├── middleware/     # JWT auth & Error handler
+│   ├── models/         # Room, Booking, Review, User schemas
 │   ├── routes/         # API routes
-│   ├── utils/          # Seed script
+│   ├── test/           # Node unit tests
+│   ├── utils/          # Validation, pricing, crypto JWT & seed
 │   └── server.js       # Entry point
 └── frontend/           # React + Tailwind (Vite)
     └── src/
-        ├── components/
-        ├── pages/
-        └── services/   # Axios API calls
+        ├── components/ # Navbar, RoomCard, BookingForm, ConfirmModal
+        ├── pages/      # Home, Rooms, RoomDetails, MyBookings, Admin
+        └── services/   # Axios API client with JWT interceptor
 ```
 
 ## Local Setup
@@ -35,8 +35,8 @@ hotel-booking-system/
 ```bash
 cd backend
 npm install
-cp .env.example .env      # then put your MONGO_URI
-npm run seed              # adds sample rooms (optional)
+cp .env.example .env      # set MONGO_URI and JWT_SECRET
+npm run seed              # seeds sample rooms + default admin user
 npm run dev               # runs on http://localhost:5000
 ```
 
@@ -44,22 +44,28 @@ npm run dev               # runs on http://localhost:5000
 ```bash
 cd frontend
 npm install
-cp .env.example .env
+cp .env.example .env      # set VITE_API_URL=http://localhost:5000/api
 npm run dev               # runs on http://localhost:5173
 ```
 
 ## API Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /api/rooms | List all rooms (optional `?type=`) |
-| GET | /api/rooms/available?checkIn&checkOut&guests | Rooms free for given dates |
-| GET | /api/rooms/:id | Room details |
-| POST | /api/rooms | Create room (admin) |
-| DELETE | /api/rooms/:id | Delete room (admin) |
-| POST | /api/bookings | Create booking |
-| GET | /api/bookings?email= | Bookings of a guest |
-| PATCH | /api/bookings/:id/cancel | Cancel booking |
-
-## Notes
-- The admin panel has no login in this version. For production, add JWT authentication to the admin routes.
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| POST | `/api/auth/login` | Public | Admin/user sign in (returns JWT) |
+| GET | `/api/auth/me` | Auth | Verify current session |
+| GET | `/api/rooms` | Public | List active rooms (`?type=&minPrice=&maxPrice=&search=&sort=`) |
+| GET | `/api/rooms/available` | Public | Available rooms (`?checkIn=&checkOut=&guests=`) |
+| GET | `/api/rooms/:id` | Public | Room details |
+| GET | `/api/rooms/:id/booked-dates` | Public | Upcoming reserved date ranges |
+| GET/POST | `/api/rooms/:id/reviews` | Public | Read or post guest reviews |
+| GET | `/api/rooms/admin/all` | Admin | All rooms including paused ones |
+| POST | `/api/rooms` | Admin | Create room |
+| PATCH | `/api/rooms/:id` | Admin | Update room or toggle availability |
+| DELETE | `/api/rooms/:id` | Admin | Delete room (blocked if active bookings exist) |
+| POST | `/api/bookings` | Public | Create booking with promo & 12% GST |
+| GET | `/api/bookings/validate-promo` | Public | Validate promo code |
+| GET | `/api/bookings?email=&ref=` | Public | Guest bookings lookup |
+| PATCH | `/api/bookings/:id/cancel` | Public | Cancel booking |
+| GET | `/api/bookings/admin/all` | Admin | All bookings + revenue stats |
+| PATCH | `/api/bookings/admin/:id/status` | Admin | Update booking status |

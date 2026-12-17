@@ -2,13 +2,18 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
+const authRoutes = require('./routes/authRoutes');
 const roomRoutes = require('./routes/roomRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
-const clientUrl = process.env.CLIENT_URL;
+const allowedOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((url) => url.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 const isLocalDevelopmentOrigin = (origin) =>
   process.env.NODE_ENV !== 'production' &&
   /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin);
@@ -16,7 +21,13 @@ const isLocalDevelopmentOrigin = (origin) =>
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || !clientUrl || origin === clientUrl || isLocalDevelopmentOrigin(origin)) {
+      const cleanOrigin = origin ? origin.replace(/\/+$/, '') : '';
+      if (
+        !origin ||
+        allowedOrigins.length === 0 ||
+        allowedOrigins.includes(cleanOrigin) ||
+        isLocalDevelopmentOrigin(origin)
+      ) {
         callback(null, true);
         return;
       }
@@ -27,6 +38,7 @@ app.use(
 app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api/bookings', bookingRoutes);
 
