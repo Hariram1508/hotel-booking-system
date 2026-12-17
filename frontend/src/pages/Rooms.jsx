@@ -58,6 +58,9 @@ export default function Rooms() {
           checkIn && checkOut
             ? await searchAvailable({ checkIn, checkOut, guests, ...params })
             : await getRooms(params);
+        if (!Array.isArray(data)) {
+          throw new Error('Unexpected response from API server');
+        }
         setRooms(data);
       } catch (err) {
         const message = !err.response

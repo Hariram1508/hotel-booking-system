@@ -72,7 +72,7 @@ export default function Home() {
 
   useEffect(() => {
     getRooms({ sort: 'rating_desc' })
-      .then((rooms) => setFeaturedRooms(rooms.slice(0, 3)))
+      .then((rooms) => setFeaturedRooms(Array.isArray(rooms) ? rooms.slice(0, 3) : []))
       .catch(() => setFeaturedRooms([]))
       .finally(() => setLoadingRooms(false));
   }, []);
