@@ -10,6 +10,9 @@ A full-stack boutique hotel booking web application built with **React (Vite)**,
 - **Guest Portal (`My Bookings`)**: Look up reservations by email + optional reference code, filter by status, print/save receipts, and cancel reservations via confirmation modal.
 - **Protected Admin Dashboard**: JWT-authenticated admin login (`admin@stayeasy.com` / `Admin@123` seeded in dev), revenue & occupancy stats, booking status management (`Check In`, `Complete`, `Cancel`), and full room inventory CRUD (`Add`, `Edit`, `Pause/Activate`, `Delete` with active-booking protection).
 
+ Vercel Live :https://hotel-booking-system-awjetexgx-harirams-projects.vercel.app/
+ Render Live :https://hotel-booking-system-aucd.onrender.com
+
 ## Project Structure
 ```
 hotel-booking-system/
